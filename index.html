@@ -142,9 +142,48 @@
                 <p class="mb-6">
                     That final sum is the MaxSim score. In plain terms, every word in your query gets to go find its closest friend in the document, and then we add up how good all those friendships are.
                 </p>
-                <div class="formula-box mb-6 text-gray-800">
-                    MaxSim(Q, D) = for every token in the query, find its best matching token in the document, then add up all those best matches.
+                <p class="mb-6">
+                    If you want the more formal version of that same idea, it's usually written like this:
+                </p>
+                <div class="formula-box mb-6 text-gray-800 text-center">
+                    <svg viewBox="0 0 420 120" xmlns="http://www.w3.org/2000/svg" style="max-width: 370px; width: 100%; height: auto; margin: 0 auto; display: block;">
+                        <text x="10" y="68" font-size="26" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a">
+                            <tspan>MaxSim(</tspan><tspan font-style="italic">Q</tspan><tspan>, </tspan><tspan font-style="italic">D</tspan><tspan>) = </tspan>
+                        </text>
+
+                        <text x="222" y="20" font-size="14" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a" text-anchor="middle">|<tspan font-style="italic">Q</tspan>|</text>
+                        <text x="220" y="76" font-size="46" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a" text-anchor="middle">&#8721;</text>
+                        <text x="222" y="110" font-size="14" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a" text-anchor="middle"><tspan font-style="italic">i</tspan> = 1</text>
+
+                        <text x="278" y="20" font-size="14" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a" text-anchor="middle">|<tspan font-style="italic">D</tspan>|</text>
+                        <text x="278" y="68" font-size="24" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a" text-anchor="middle">max</text>
+                        <text x="278" y="98" font-size="14" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a" text-anchor="middle"><tspan font-style="italic">j</tspan> = 1</text>
+
+                        <text x="312" y="68" font-size="26" font-family="Georgia, 'Times New Roman', serif" fill="#1a1a1a">
+                            <tspan>sim(</tspan><tspan font-style="italic">q</tspan><tspan font-size="17" dy="6" font-style="italic">i</tspan><tspan dy="-6">, </tspan><tspan font-style="italic">d</tspan><tspan font-size="17" dy="6" font-style="italic">j</tspan><tspan>)</tspan>
+                        </text>
+                    </svg>
                 </div>
+                <p class="mb-6">
+                    It looks a bit dense at first, but every symbol here maps directly to the plain english version above. Let's break it down piece by piece:
+                </p>
+                <ul class="list-disc pl-6 mb-6 space-y-2">
+                    <li><strong>Q and D</strong> are just the two collections of vectors we're comparing, Q is the set of query token vectors, D is the set of document token vectors.</li>
+                    <li><strong>q<sub>i</sub></strong> is a single query token vector, the i-th one in the query.</li>
+                    <li><strong>d<sub>j</sub></strong> is a single document token vector, the j-th one in the document.</li>
+                    <li><strong>sim(q<sub>i</sub>, d<sub>j</sub>)</strong> is whatever base similarity function you're using to compare two individual vectors, this could be a dot product, cosine similarity, or something else. This part hasn't changed from single vector search, it's still just comparing two vectors.</li>
+                    <li><strong>max<sub>j</sub></strong> means for a fixed query token, look across every document token and keep only the highest similarity score. This is the "each query token finds its best match" step.</li>
+                    <li><strong>Σ<sub>i</sub></strong> means do that whole process for every query token, then add up all the results. This is the "add all the best matches together" step.</li>
+                </ul>
+                <p class="mb-6">
+                    So really, the formula is just two familiar ideas stacked on top of each other: an ordinary similarity function on the inside, wrapped in a max and a sum that let it work across two whole sequences of vectors instead of just two single ones.
+                </p>
+                <p class="mb-6">
+                    You might wonder why we take the maximum instead of, say, averaging every similarity score together. Here's the thing: relevance in a document is rarely spread out evenly. Imagine a long article that spends one paragraph talking about exactly what you searched for, and the rest of it wandering off into loosely related topics. If we averaged everything, that one great paragraph would get diluted by all the mediocre ones around it. Taking the maximum lets the strongest match speak for itself, instead of getting watered down by the parts of the document that aren't relevant.
+                </p>
+                <p class="mb-6">
+                    There's another nice side effect of matching at the token level. Because each token carries some sense of the words around it, the same word can match differently depending on context. A query token can end up matching a completely different word in the document, as long as the two carry similar meaning in context. That's exactly the kind of flexibility a single, one-size-fits-all vector would struggle to capture.
+                </p>
 
                 <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">3. Let's walk through a real example</h2>
                 <p class="mb-6">
@@ -294,7 +333,16 @@
                     You might be wondering why this asymmetry actually matters in practice. Here's the catch: a lot of fast vector search systems, like HNSW, are built assuming distance works both ways equally. In other words, they assume the distance from point A to point B is exactly the same as the distance from B to A.
                 </p>
                 <p class="mb-6">
+                    But actually, there's a more basic mismatch going on here, even before we get to the symmetry issue. HNSW was designed around a very specific idea: every document gets squashed down into a single combined vector, one point sitting somewhere in vector space. Search then becomes a question of "which points are closest to my query point," and HNSW builds a graph of neighbors around exactly that assumption. One document, one point, one fixed location in the graph.
+                </p>
+                <p class="mb-6">
+                    MaxSim doesn't play by those rules at all. A document isn't one point anymore, it's a whole cluster of points, one for every token. There's no single, fixed location you could place a document at in the graph, because its "position" depends entirely on which query token is asking. So even if the symmetry problem didn't exist, you'd still be stuck: HNSW expects one vector per document, and late interaction hands it dozens or hundreds instead. The two approaches are built for fundamentally different shapes of data, one for holistic, whole-document matching, and the other for fine-grained, token-by-token matching.
+                </p>
+                <p class="mb-6">
                     That assumption is what lets them build a graph of "neighbors" ahead of time and search through it quickly. But MaxSim breaks that assumption completely. Since the distance from A to B doesn't equal the distance from B to A, you simply can't build that kind of static neighbor graph using MaxSim directly. The whole indexing trick falls apart.
+                </p>
+                <p class="mb-6">
+                    There's a deeper practical problem hiding in this too. A document's closest matches aren't fixed anymore, they shift depending on whatever query you happen to be running. Without a precomputed graph to lean on, the only fully accurate option left is to compare the query against every single document at search time. That works fine for a small collection, but the moment you're dealing with millions of documents, checking every one of them individually becomes painfully slow, and sometimes just not practical at all.
                 </p>
 
                 <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">6. So how do people work around it?</h2>
@@ -319,6 +367,9 @@
                 <p class="mb-6">
                     It's also worth asking a more basic question: is multi vector search even worth the extra complexity in the first place? That added cost has to earn its keep somewhere, and it usually does in cases where getting every nuance of the query right actually matters.
                 </p>
+                <p class="mb-6">
+                    At the end of the day, MaxSim is what actually makes multi vector search usable. It's the small piece of math that turns two piles of vectors into one score you can rank documents by, and everything else in this space is really just about making that piece of math run faster.
+                </p>
 
             </div>
 
@@ -327,7 +378,7 @@
     </main>
 
     <footer class="py-12 text-center text-sm text-gray-400">
-        <p>Written with love by Samyak.</p>
+        <p>Written with love by Achal.</p>
     </footer>
 
 </body>
