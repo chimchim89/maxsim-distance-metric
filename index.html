@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog | MaxSim: The Distance Metric Behind Late Interaction</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, Georgia, serif;
+            background-color: #ffffff;
+            color: #1a1a1a;
+        }
+        .serif-heading {
+            font-family: 'Times New Roman', Times, Georgia, serif;
+            letter-spacing: -0.02em;
+        }
+        .gradient-button {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+        .gradient-button:hover {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            transform: translateY(-1px);
+        }
+        .nav-container {
+            backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            border-radius: 999px;
+        }
+        .prose h1, .prose h2, .prose h3 {
+            font-family: 'Times New Roman', Times, Georgia, serif;
+            letter-spacing: -0.02em;
+        }
+        .prose p {
+            color: #4a4a4a;
+            line-height: 1.8;
+        }
+        .prose a {
+            color: #1a1a1a;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .prose blockquote {
+            border-left: 2px solid #e2e8f0;
+            padding-left: 1.5rem;
+            color: #6b6b6b;
+            font-style: italic;
+        }
+        .prose code {
+            background: #f5f5f5;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-size: 0.875em;
+        }
+        .prose pre {
+            background: #f8f8f8;
+            padding: 1rem 1.25rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+        }
+        .prose pre code {
+            background: none;
+            padding: 0;
+        }
+        .prose img, .prose svg {
+            max-width: 100%;
+            height: auto;
+        }
+        .formula-box {
+            background: #f8f8f8;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1.25rem 1.5rem;
+            font-family: 'Times New Roman', Times, Georgia, serif;
+        }
+        @media (max-width: 640px) {
+            .serif-heading {
+                font-size: 1.875rem;
+            }
+            h2 {
+                font-size: 1.5rem !important;
+            }
+            h3 {
+                font-size: 1.25rem !important;
+            }
+            .prose p {
+                font-size: 0.95rem;
+                line-height: 1.7;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-20">
+
+        <article>
+            <header class="mb-16 text-center">
+                <div class="mb-6 px-4 py-1 border border-gray-100 bg-gray-50 rounded-full text-[10px] tracking-[0.2em] text-gray-400 uppercase font-semibold inline-block">
+                    Article
+                </div>
+                <h1 class="serif-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-gray-800 leading-tight mb-6">
+                    MaxSim: How Do You Compare Two Sets of Vectors?
+                </h1>
+                <div class="flex items-center justify-center gap-4 text-sm text-gray-400">
+                    <time datetime="2026-07-16">July 16, 2026</time>
+                    <span>·</span>
+                    <span>8 min read</span>
+                </div>
+            </header>
+
+            <div class="prose prose-lg mx-auto">
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">1. Introduction</h2>
+                <p class="mb-6">
+                    Some search models keep a separate vector for every token in a document, instead of squashing the whole thing into one vector. That's great for accuracy. You get a much richer, more detailed picture of what the document actually means.
+                </p>
+                <p class="mb-6">
+                    But it also creates a very practical problem. If a query has, say, 5 vectors and a document has 200 vectors, how do you turn all of that into one single number that tells you "this document matches this query well" or "it doesn't"?
+                </p>
+                <p class="mb-6">
+                    With a normal single vector search, this is easy. You just take the cosine similarity or the dot product between two vectors and you're done. But once you have a whole bunch of vectors on both sides, that simple trick doesn't work anymore. You need some way to combine all those individual comparisons into one meaningful score.
+                </p>
+                <p class="mb-6">
+                    That's exactly what MaxSim was built to do.
+                </p>
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">2. What MaxSim actually does</h2>
+                <p class="mb-6">
+                    MaxSim stands for "maximum similarity," and honestly the idea behind it is simpler than it sounds. Here's the basic logic:
+                </p>
+                <ul class="list-disc pl-6 mb-6 space-y-2">
+                    <li>Take one token from the query.</li>
+                    <li>Compare it against every single token in the document.</li>
+                    <li>Keep only the best match, the highest similarity score you found.</li>
+                    <li>Do this for every token in the query.</li>
+                    <li>Add up all of those "best match" scores.</li>
+                </ul>
+                <p class="mb-6">
+                    That final sum is the MaxSim score. In plain terms, every word in your query gets to go find its closest friend in the document, and then we add up how good all those friendships are.
+                </p>
+                <div class="formula-box mb-6 text-gray-800">
+                    MaxSim(Q, D) = for every token in the query, find its best matching token in the document, then add up all those best matches.
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">3. Let's walk through a real example</h2>
+                <p class="mb-6">
+                    Numbers make more sense with an example, so let's use one.
+                </p>
+                <p class="mb-2">
+                    <strong>Query:</strong> "doctor appointment" (2 tokens)
+                </p>
+                <p class="mb-6">
+                    <strong>Document:</strong> "Please schedule a visit with your physician" (6 tokens)
+                </p>
+                <p class="mb-6">
+                    First, take the query token "doctor." It looks at every word in the document and asks, "which one of you is most similar to me?" It matches best with "physician," even though the two words share no letters at all, scoring a similarity of 0.91.
+                </p>
+                <p class="mb-6">
+                    Now take the second query token, "appointment." It does the same search across the document. Its best match turns out to be "schedule," again a different word entirely, but close enough in meaning to score a similarity of 0.85.
+                </p>
+                <p class="mb-6">
+                    Now we just add the two best scores together.
+                </p>
+                <div class="formula-box mb-6 text-gray-800">
+                    MaxSim = 0.91 + 0.85 = 1.76
+                </div>
+                <p class="mb-6">
+                    That 1.76 is the final MaxSim score for this query and document pair. Higher scores mean a stronger match.
+                </p>
+
+                <figure class="my-8">
+                    <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto; font-family: 'Times New Roman', Times, Georgia, serif;">
+                        <rect x="0" y="0" width="760" height="320" fill="#fdfdfd" stroke="#e2e8f0"/>
+                        <text x="20" y="30" font-size="14" fill="#6b6b6b">Query tokens (rows) matched against document tokens (columns)</text>
+
+                        <text x="200" y="60" font-size="13" fill="#4a4a4a">Please</text>
+                        <text x="265" y="60" font-size="13" fill="#4a4a4a">schedule</text>
+                        <text x="340" y="60" font-size="13" fill="#4a4a4a">a</text>
+                        <text x="380" y="60" font-size="13" fill="#4a4a4a">visit</text>
+                        <text x="445" y="60" font-size="13" fill="#4a4a4a">with your</text>
+                        <text x="530" y="60" font-size="13" fill="#4a4a4a">physician</text>
+
+                        <text x="30" y="110" font-size="13" fill="#4a4a4a">doctor</text>
+                        <text x="30" y="180" font-size="13" fill="#4a4a4a">appointment</text>
+
+                        <rect x="180" y="85" width="60" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="198" y="110" font-size="12" fill="#6b6b6b">0.15</text>
+                        <rect x="250" y="85" width="70" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="268" y="110" font-size="12" fill="#6b6b6b">0.32</text>
+                        <rect x="330" y="85" width="45" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="343" y="110" font-size="12" fill="#6b6b6b">0.08</text>
+                        <rect x="385" y="85" width="55" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="398" y="110" font-size="12" fill="#6b6b6b">0.44</text>
+                        <rect x="450" y="85" width="65" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="463" y="110" font-size="12" fill="#6b6b6b">0.20</text>
+                        <rect x="525" y="85" width="70" height="40" fill="#d97757" opacity="0.85" stroke="#1a1a1a"/>
+                        <text x="542" y="110" font-size="12" fill="#ffffff">0.91</text>
+
+                        <rect x="180" y="155" width="60" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="198" y="180" font-size="12" fill="#6b6b6b">0.18</text>
+                        <rect x="250" y="155" width="70" height="40" fill="#d97757" opacity="0.85" stroke="#1a1a1a"/>
+                        <text x="268" y="180" font-size="12" fill="#ffffff">0.85</text>
+                        <rect x="330" y="155" width="45" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="343" y="180" font-size="12" fill="#6b6b6b">0.05</text>
+                        <rect x="385" y="155" width="55" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="398" y="180" font-size="12" fill="#6b6b6b">0.37</text>
+                        <rect x="450" y="155" width="65" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="463" y="180" font-size="12" fill="#6b6b6b">0.22</text>
+                        <rect x="525" y="155" width="70" height="40" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="542" y="180" font-size="12" fill="#6b6b6b">0.30</text>
+
+                        <text x="30" y="250" font-size="13" fill="#4a4a4a">The highlighted boxes are each row's best match.</text>
+                        <text x="30" y="272" font-size="13" fill="#4a4a4a">Adding them up (0.91 + 0.85) gives a MaxSim score of 1.76.</text>
+                    </svg>
+                    <figcaption class="text-center text-sm text-gray-400 mt-3">Each query token scans the whole document, keeps its best match, and those best matches get added together.</figcaption>
+                </figure>
+
+                <p class="mb-6">
+                    This picture is basically what's happening under the hood. Query tokens sit on one side, document tokens on the other. We check every pair, pick the best match per query token, and sum those up. That sum is the final score.
+                </p>
+                <p class="mb-6">
+                    Now here's where it gets a little tricky, and where the real challenge shows up.
+                </p>
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">4. The tricky part: MaxSim isn't symmetric</h2>
+                <p class="mb-6">
+                    Here's something that trips a lot of people up the first time they see it. You'd expect that comparing a query to a document should give the same result as comparing that document back to the query. It doesn't.
+                </p>
+                <div class="formula-box mb-6 text-gray-800">
+                    MaxSim(Q, D) is not the same as MaxSim(D, Q)
+                </div>
+                <p class="mb-6">
+                    Think about why. In our example, the query only had 2 tokens, but the document had 6. When we run MaxSim the normal way, we're doing 2 "find the best match" operations, one for each query token. If we flip it around and treat the document as the "query" instead, we'd suddenly be doing 6 "find the best match" operations instead of 2. That's a completely different calculation with a completely different answer.
+                </p>
+
+                <figure class="my-8">
+                    <svg viewBox="0 0 700 380" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto; font-family: 'Times New Roman', Times, Georgia, serif;">
+                        <rect x="0" y="0" width="700" height="380" fill="#fdfdfd" stroke="#e2e8f0"/>
+                        <text x="20" y="30" font-size="14" fill="#6b6b6b">Flipped around: document tokens (rows) matched against query tokens (columns)</text>
+
+                        <text x="300" y="60" font-size="13" fill="#4a4a4a">doctor</text>
+                        <text x="420" y="60" font-size="13" fill="#4a4a4a">appointment</text>
+
+                        <text x="30" y="100" font-size="13" fill="#4a4a4a">Please</text>
+                        <text x="30" y="145" font-size="13" fill="#4a4a4a">schedule</text>
+                        <text x="30" y="190" font-size="13" fill="#4a4a4a">a</text>
+                        <text x="30" y="235" font-size="13" fill="#4a4a4a">visit</text>
+                        <text x="30" y="280" font-size="13" fill="#4a4a4a">with your</text>
+                        <text x="30" y="325" font-size="13" fill="#4a4a4a">physician</text>
+
+                        <rect x="280" y="75" width="70" height="35" fill="#d97757" opacity="0.6" stroke="#1a1a1a"/>
+                        <text x="298" y="98" font-size="12" fill="#ffffff">0.15</text>
+                        <rect x="390" y="75" width="90" height="35" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="410" y="98" font-size="12" fill="#6b6b6b">0.18</text>
+
+                        <rect x="280" y="120" width="70" height="35" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="298" y="143" font-size="12" fill="#6b6b6b">0.32</text>
+                        <rect x="390" y="120" width="90" height="35" fill="#d97757" opacity="0.85" stroke="#1a1a1a"/>
+                        <text x="410" y="143" font-size="12" fill="#ffffff">0.85</text>
+
+                        <rect x="280" y="165" width="70" height="35" fill="#d97757" opacity="0.6" stroke="#1a1a1a"/>
+                        <text x="298" y="188" font-size="12" fill="#ffffff">0.08</text>
+                        <rect x="390" y="165" width="90" height="35" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="410" y="188" font-size="12" fill="#6b6b6b">0.05</text>
+
+                        <rect x="280" y="210" width="70" height="35" fill="#d97757" opacity="0.6" stroke="#1a1a1a"/>
+                        <text x="298" y="233" font-size="12" fill="#ffffff">0.44</text>
+                        <rect x="390" y="210" width="90" height="35" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="410" y="233" font-size="12" fill="#6b6b6b">0.37</text>
+
+                        <rect x="280" y="255" width="70" height="35" fill="#d97757" opacity="0.6" stroke="#1a1a1a"/>
+                        <text x="298" y="278" font-size="12" fill="#ffffff">0.20</text>
+                        <rect x="390" y="255" width="90" height="35" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="410" y="278" font-size="12" fill="#6b6b6b">0.22</text>
+
+                        <rect x="280" y="300" width="70" height="35" fill="#d97757" opacity="0.85" stroke="#1a1a1a"/>
+                        <text x="298" y="323" font-size="12" fill="#ffffff">0.91</text>
+                        <rect x="390" y="300" width="90" height="35" fill="#f5f5f5" stroke="#e2e8f0"/>
+                        <text x="410" y="323" font-size="12" fill="#6b6b6b">0.30</text>
+                    </svg>
+                    <figcaption class="text-center text-sm text-gray-400 mt-3">Flip the roles and now there are 6 rows to sum instead of 2. A different setup gives a different number entirely.</figcaption>
+                </figure>
+
+                <p class="mb-6">
+                    Look at how different this picture is from the one before. Now every document token is searching for its best match among just 2 query tokens, and we end up summing 6 numbers instead of 2. That's not a small rounding difference, it's a genuinely different computation with its own result. This is a nice, concrete way to see why direction matters so much here.
+                </p>
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">5. Why this breaks a lot of search systems</h2>
+                <p class="mb-6">
+                    You might be wondering why this asymmetry actually matters in practice. Here's the catch: a lot of fast vector search systems, like HNSW, are built assuming distance works both ways equally. In other words, they assume the distance from point A to point B is exactly the same as the distance from B to A.
+                </p>
+                <p class="mb-6">
+                    That assumption is what lets them build a graph of "neighbors" ahead of time and search through it quickly. But MaxSim breaks that assumption completely. Since the distance from A to B doesn't equal the distance from B to A, you simply can't build that kind of static neighbor graph using MaxSim directly. The whole indexing trick falls apart.
+                </p>
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">6. So how do people work around it?</h2>
+                <p class="mb-6">
+                    The common fix is to split the search into two steps instead of relying on one method to do everything.
+                </p>
+                <ul class="list-disc pl-6 mb-6 space-y-2">
+                    <li>First, use a quick, symmetric method to grab a rough shortlist of candidate documents. This step doesn't need to be perfectly accurate, it just needs to be fast and cast a wide net.</li>
+                    <li>Then, run MaxSim only on that smaller shortlist to rank the candidates properly. Since you're only scoring a handful of documents at this point, the extra computation is no longer a big deal.</li>
+                </ul>
+                <p class="mb-6">
+                    This way you get the speed of a simple method for the first pass, and the accuracy of MaxSim where it actually counts, at the final ranking stage.
+                </p>
+
+                <h2 class="text-2xl sm:text-3xl text-gray-800 mt-10 sm:mt-12 mb-4 sm:mb-6">7. Conclusion</h2>
+                <p class="mb-6">
+                    MaxSim gives us a way to properly compare multiple vectors on each side instead of forcing everything into a single number too early. Because every query token gets to independently find its own best match, the final score genuinely rewards documents that satisfy every part of the query well, not just the parts that happen to line up with one dominant vector.
+                </p>
+                <p class="mb-6">
+                    Of course, none of this comes for free. The asymmetry we just walked through causes real headaches for the indexing systems that power fast search, and that's exactly why the two stage approach exists.
+                </p>
+                <p class="mb-6">
+                    It's also worth asking a more basic question: is multi vector search even worth the extra complexity in the first place? That added cost has to earn its keep somewhere, and it usually does in cases where getting every nuance of the query right actually matters.
+                </p>
+
+            </div>
+
+        </article>
+
+    </main>
+
+    <footer class="py-12 text-center text-sm text-gray-400">
+        <p>Written with love by Samyak.</p>
+    </footer>
+
+</body>
+</html>
