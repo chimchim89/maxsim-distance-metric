@@ -168,13 +168,13 @@
                     It looks a bit dense at first, but every symbol here maps directly to the plain english version above. Let's break it down piece by piece:
                 </p>
                 <ul class="list-disc pl-6 mb-6 space-y-2">
-                    <li><strong>Q and D</strong> are just the two collections of vectors we're comparing, Q is the set of query token vectors, D is the set of document token vectors.</li>
-                    <li><strong>q<sub>i</sub></strong> is a single query token vector, the i-th one in the query.</li>
-                    <li><strong>d<sub>j</sub></strong> is a single document token vector, the j-th one in the document.</li>
-                    <li><strong>sim(q<sub>i</sub>, d<sub>j</sub>)</strong> is whatever base similarity function you're using to compare two individual vectors, this could be a dot product, cosine similarity, or something else. This part hasn't changed from single vector search, it's still just comparing two vectors.</li>
-                    <li><strong>max<sub>j</sub></strong> means for a fixed query token, look across every document token and keep only the highest similarity score. This is the "each query token finds its best match" step.</li>
-                    <li><strong>Σ<sub>i</sub></strong> means do that whole process for every query token, then add up all the results. This is the "add all the best matches together" step.</li>
+                    <li><strong>Q</strong> represents the query token vectors</li>
+                    <li><strong>D</strong> represents the document token vectors</li>
+                    <li><strong>sim(q<sub>i</sub>, d<sub>j</sub>)</strong> is a base similarity function that measures the distance between two vectors</li>
                 </ul>
+                <p class="mb-6">
+                    The <strong>sim(q<sub>i</sub>, d<sub>j</sub>)</strong> function can be any distance metric - dot product, cosine similarity, Euclidean distance, or others. Let’s break down what this formula actually computes.
+                </p>
                 <p class="mb-6">
                     So really, the formula is just two familiar ideas stacked on top of each other: an ordinary similarity function on the inside, wrapped in a max and a sum that let it work across two whole sequences of vectors instead of just two single ones.
                 </p>
